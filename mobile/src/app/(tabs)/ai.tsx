@@ -79,14 +79,15 @@ export default function Ai() {
   const gapOf = ({ nativeEvent: n }: ScrollEv) => n.contentSize.height - (n.contentOffset.y + n.layoutMeasurement.height);
   // our own auto-scroll only ever moves down – so moving up is always the user: stop following.
   // Reaching the bottom again (not while the finger is still on the list) resumes following.
+  // Any move up releases at once (also the momentum after a flick); only the very bottom resumes following.
   const onScroll = (e: ScrollEv) => {
     const y = e.nativeEvent.contentOffset.y;
-    if (y < lastY.current - 2 && gapOf(e) >= 40) stick.current = false;
-    else if (!dragging.current && gapOf(e) < 40) stick.current = true;
+    if (y < lastY.current - 1) stick.current = false;
+    else if (!dragging.current && gapOf(e) < 4) stick.current = true;
     lastY.current = y;
   };
   const onDragStart = () => { dragging.current = true; stick.current = false; };
-  const onDragEnd = (e: ScrollEv) => { dragging.current = false; if (gapOf(e) < 40) stick.current = true; };
+  const onDragEnd = (e: ScrollEv) => { dragging.current = false; if (gapOf(e) < 4) stick.current = true; };
 
   const follow = () => { if (stick.current) list.current?.scrollToEnd({ animated: false }); };
 

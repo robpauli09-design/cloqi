@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowUp, BookOpenText, CalendarPlus, Camera, Check, ChevronDown, Clock3, FileText, History, ImageIcon, Loader2, Mic, Paperclip, Plus,
+  ArrowDown, ArrowUp, BookOpenText, CalendarPlus, Camera, Check, ChevronDown, Clock3, FileText, History, ImageIcon, Loader2, Mic, Paperclip, Plus,
   Sparkles, SquarePen, Sun, Trash2, X,
 } from 'lucide-react';
 import { askCloqi, confirmProposal, type Proposal } from '@/app/actions/assistant';
@@ -103,30 +103,36 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
   // Stick to the bottom like ChatGPT: while you are at the bottom, growing answers keep you there
   // (instantly, no laggy smooth-scroll); scroll up to read and the view stays where you are.
   const stick = useRef(true);
+  const [away, setAway] = useState(false); // scrolled up far enough to show the "↓" button
   useEffect(() => {
     const el = () => document.scrollingElement ?? document.documentElement;
-    const atBottom = () => el().scrollHeight - (el().scrollTop + window.innerHeight) < 40;
-    // only real user gestures decide – growing text or our own scrolling never "unstick" the view
-    const onWheel = (e: WheelEvent) => { if (e.deltaY < 0) stick.current = false; else if (atBottom()) stick.current = true; };
+    const gap = () => el().scrollHeight - (el().scrollTop + window.innerHeight);
+    // Any move UP by the user (wheel, touchpad, scrollbar, finger, keys) releases the view at once.
+    // New text only grows the page below – it never moves scrollTop up – so a decrease is always the user.
+    // Back at the very bottom (a few px) the view follows the answer again.
+    let last = el().scrollTop;
+    const onScroll = () => {
+      const top = el().scrollTop;
+      if (top < last - 1) stick.current = false;
+      else if (gap() < 4) stick.current = true;
+      last = top;
+      setAway(gap() > 240);
+    };
+    const release = () => { stick.current = false; };
+    const onWheel = (e: WheelEvent) => { if (e.deltaY < 0) release(); };   // before the scroll even happens
     let touchY = 0;
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0].clientY; };
-    const onTouchMove = (e: TouchEvent) => {
-      const dy = e.touches[0].clientY - touchY; // finger moves down = page scrolls up
-      if (dy > 8) stick.current = false; else if (dy < -8 && atBottom()) stick.current = true;
-    };
-    const onTouchEnd = () => { if (atBottom()) stick.current = true; };
-    const onKey = (e: KeyboardEvent) => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) stick.current = false; };
-    const onScroll = () => { if (atBottom()) stick.current = true; };
+    const onTouchMove = (e: TouchEvent) => { if (e.touches[0].clientY - touchY > 4) release(); };
+    const onKey = (e: KeyboardEvent) => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key) && e.target === document.body) release(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('wheel', onWheel); window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove); window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onScroll); window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart); window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('keydown', onKey);
     };
   }, []);
   useEffect(() => {
@@ -134,6 +140,11 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
     const el = document.scrollingElement ?? document.documentElement;
     el.scrollTop = el.scrollHeight;
   }, [messages, pending, streaming]);
+  const toBottom = () => {
+    stick.current = true;
+    const el = document.scrollingElement ?? document.documentElement;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  };
   useEffect(() => { // empty chat fits the screen: no rubber-band scrolling (iPhone) while nothing is written
     if (messages.length) return;
     const html = document.documentElement, body = document.body;
@@ -301,6 +312,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
   };
 
   const canSend = Boolean(text.trim() || files.length) && !busy;
+  const empty = messages.length === 0;
   const iconBtn = 'grid h-9 w-9 place-items-center rounded-xl text-ink-soft transition hover:bg-white hover:text-leaf-dark';
 
   return (
@@ -313,20 +325,12 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
         {aiEnabled && messages.length > 0 && <button className={iconBtn} aria-label="Neuer Chat" title="Neuer Chat" onClick={newChat}><SquarePen size={19} /></button>}
       </header>
 
-      <div className={`mt-4 flex-1 space-y-4 lg:mt-0 ${messages.length === 0 ? 'flex flex-col items-center justify-center' : ''}`}>
-        {messages.length === 0 && (
-          <div className="flex w-full max-w-sm animate-rise flex-col items-center text-center">
+      <div className={empty ? 'mt-auto flex flex-col items-center pt-6' : 'mt-4 flex-1 space-y-4 lg:mt-0'}>
+        {empty && (
+          <div className="flex w-full max-w-md animate-rise flex-col items-center text-center">
             <MascotAvatar name={mascot} size={56} />
             <h2 className="mt-4 font-display text-2xl font-semibold">Was steht an{name ? `, ${name}` : ''}?</h2>
             <p className="mt-1 text-sm text-ink-soft">Schreib oder sprich es einfach – ich trage es ein und plane drumherum.</p>
-            <div className="mt-7 w-full space-y-2">
-              {STARTERS.map(({ icon: Icon, label, text: t }) => (
-                <button key={label} onClick={() => send(t)}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white/60 px-4 py-3 text-left text-sm text-ink-soft transition hover:border-leaf/50 hover:bg-white hover:text-ink">
-                  <Icon size={16} className="shrink-0 text-leaf-dark" />{label}
-                </button>
-              ))}
-            </div>
           </div>
         )}
         {messages.map(m => m.from === 'user' ? (
@@ -405,7 +409,15 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
       <input ref={photos} type="file" accept="image/*" multiple hidden onChange={e => { void addFiles(e.target.files); e.target.value = ''; }} />
       <input ref={docs} type="file" accept="application/pdf,image/*" multiple hidden onChange={e => { void addFiles(e.target.files); e.target.value = ''; }} />
 
-      <div className="sticky bottom-28 mt-6 lg:bottom-4">
+      <div className={empty
+        ? 'relative mx-auto mt-6 w-full max-w-2xl'
+        : 'sticky bottom-28 z-20 mt-6 bg-paper pb-2 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-paper before:to-transparent after:absolute after:inset-x-0 after:top-full after:h-28 after:bg-paper lg:bottom-0 lg:pb-4 lg:after:hidden'}>
+        {!empty && away && (
+          <button type="button" onClick={toBottom} aria-label="Zum Ende springen"
+            className="absolute -top-12 left-1/2 z-10 grid h-9 w-9 -translate-x-1/2 animate-pop place-items-center rounded-full border border-line bg-white text-ink-soft shadow-lift hover:text-leaf-dark">
+            <ArrowDown size={18} />
+          </button>
+        )}
         {menu && (
           <div ref={menuBox} className="absolute bottom-full left-0 mb-2 w-56 animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-lift" role="menu">
             {(touch
@@ -483,6 +495,16 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
         </div>
         {aiEnabled && <div className="mt-1.5 flex items-center px-2"><ModeSwitch mode={mode} onChange={changeMode} /></div>}
       </div>
+      {empty && (
+        <div className="mx-auto mb-auto mt-5 flex w-full max-w-2xl flex-wrap justify-center gap-2 pb-6">
+          {STARTERS.map(({ icon: Icon, label, text: t }) => (
+            <button key={label} onClick={() => send(t)}
+              className="flex items-center gap-2 rounded-full border border-line bg-white/70 px-3.5 py-2 text-sm text-ink-soft transition hover:border-leaf/50 hover:bg-white hover:text-ink">
+              <Icon size={15} className="shrink-0 text-leaf-dark" />{label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {historyOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-ink/25 backdrop-blur-[2px]" onMouseDown={e => { if (e.target === e.currentTarget) setHistoryOpen(false); }}>
