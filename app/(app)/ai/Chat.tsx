@@ -70,6 +70,19 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
   const [text, setText] = useState(initialText ?? '');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [menu, setMenu] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  // the upload menu closes with a click/tap anywhere else or Esc – no need to hit the + again
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => {
+      const el = e.target as Element;
+      if (!menuBox.current?.contains(el) && !el.closest?.('[data-plus]')) setMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
+  }, [menu]);
   const [historyOpen, setHistoryOpen] = useState(false);
   // phones/tablets get "Foto aufnehmen"; mouse-and-keyboard computers only upload
   const [touch, setTouch] = useState(false);
@@ -394,7 +407,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
 
       <div className="sticky bottom-28 mt-6 lg:bottom-4">
         {menu && (
-          <div className="absolute bottom-full left-0 mb-2 w-56 animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-lift" role="menu">
+          <div ref={menuBox} className="absolute bottom-full left-0 mb-2 w-56 animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-lift" role="menu">
             {(touch
               ? [
                 { label: 'Foto aufnehmen', icon: Camera, ref: camera },
@@ -406,7 +419,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
                 { label: 'Bild hochladen', icon: ImageIcon, ref: photos },
                 { label: 'PDF oder Datei hochladen', icon: Paperclip, ref: docs },
               ]).map(({ label, icon: Icon, ref }) => (
-              <button key={label} role="menuitem" onClick={() => ref.current?.click()}
+              <button key={label} role="menuitem" onClick={() => { setMenu(false); ref.current?.click(); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-leaf-soft hover:text-leaf-deep">
                 <Icon size={17} className="text-leaf-dark" />{label}
               </button>
@@ -447,7 +460,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
             </div>
           ) : (
             <form onSubmit={e => { e.preventDefault(); send(text); }} className="flex items-end gap-1.5">
-              <button type="button" onClick={() => setMenu(m => !m)} disabled={!aiEnabled} aria-label={touch ? 'Foto oder Datei hinzufügen' : 'Bild oder Datei hochladen'} title={touch ? undefined : 'Bild oder Datei hochladen'} aria-expanded={menu}
+              <button type="button" data-plus onClick={() => setMenu(m => !m)} disabled={!aiEnabled} aria-label={touch ? 'Foto oder Datei hinzufügen' : 'Bild oder Datei hochladen'} title={touch ? undefined : 'Bild oder Datei hochladen'} aria-expanded={menu}
                 className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-paper disabled:opacity-40 ${menu ? 'rotate-45 bg-paper' : ''}`}>
                 <Plus size={21} />
               </button>

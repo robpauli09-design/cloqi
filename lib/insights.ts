@@ -49,6 +49,10 @@ export async function buildDashboard(user: User, now = new Date()): Promise<Dash
   let insight = 'Heute ist es ruhig. Gönn dir auch mal Pause – Freizeit ist genauso wichtig wie Lernen.';
   if (suggestions.some(s => s.kind === 'cancellation')) insight = suggestions.find(s => s.kind === 'cancellation')!.message;
   else if (conflicts.length) insight = `Achtung: „${conflicts[0].a.title}“ und „${conflicts[0].b.title}“ überschneiden sich. Schau mal in deinen Kalender.`;
+  else if (suggestions.some(s => s.kind === 'missed')) {
+    const n = suggestions.filter(s => s.kind === 'missed').length;
+    insight = `${n === 1 ? 'Ein Lernblock ist' : `${n} Lernblöcke sind`} liegen geblieben${freeToday.length ? ` – du hast heute ab ${freeToday[0].start} Uhr Zeit, sie nachzuholen` : ''}. Tipp unten auf „Neu einplanen“.`;
+  }
   else if (nextTask && daysToTask !== null && daysToTask <= 7) {
     const planned = week.filter(i => i.kind === 'study' && i.taskId === nextTask.id).length;
     insight = planned
@@ -61,7 +65,8 @@ export async function buildDashboard(user: User, now = new Date()): Promise<Dash
   return {
     today, items,
     nextLesson: week.find(i => i.kind === 'lesson' && upcoming(i)) ?? null,
-    nextEvent: week.find(i => i.kind === 'event' && upcoming(i)) ?? null,
+    // training has its own card – "Nächster Termin" shows the next other appointment
+    nextEvent: week.find(i => i.kind === 'event' && i.category !== 'training' && upcoming(i)) ?? null,
     studyToday,
     trainingToday: items.filter(i => i.category === 'training'),
     openTasks: allTasks.slice(0, 5),

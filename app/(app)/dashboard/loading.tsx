@@ -29,16 +29,28 @@ export default function Loading() {
         ))}
       </section>
       <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <CardSkeleton title="w-28">
-          <ul className="space-y-3">
-            {[0, 1, 2, 3].map(i => (
-              <li key={i} className="flex items-center gap-3">
-                <Bone className="h-3 w-11 shrink-0" />
-                <Bone className="h-12 flex-1 rounded-xl" />
-              </li>
-            ))}
-          </ul>
-        </CardSkeleton>
+        <div className="space-y-6">
+          <CardSkeleton title="w-28">
+            <ul className="space-y-3">
+              {[0, 1, 2, 3].map(i => (
+                <li key={i} className="flex items-center gap-3">
+                  <Bone className="h-3 w-11 shrink-0" />
+                  <Bone className="h-12 flex-1 rounded-xl" />
+                </li>
+              ))}
+            </ul>
+          </CardSkeleton>
+          <CardSkeleton title="w-40">
+            <ul className="space-y-3">
+              {[0, 1, 2].map(i => (
+                <li key={i} className="flex items-center gap-3">
+                  <Bone className="h-9 w-9 shrink-0 rounded-xl" />
+                  <div className="flex-1 space-y-1.5"><Bone className="h-3.5 w-40" /><Bone className="h-3 w-28" /></div>
+                </li>
+              ))}
+            </ul>
+          </CardSkeleton>
+        </div>
         <div className="space-y-6">
           <CardSkeleton title="w-36">
             <div className="flex items-center gap-5">
@@ -47,7 +59,6 @@ export default function Loading() {
             </div>
             <div className="mt-5 grid grid-cols-7 gap-2">{Array.from({ length: 7 }, (_, i) => <Bone key={i} className="h-14 rounded-lg" />)}</div>
           </CardSkeleton>
-          <CardSkeleton title="w-36" lines={2} />
         </div>
       </div>
     </SkeletonPage>

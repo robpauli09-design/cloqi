@@ -457,3 +457,20 @@ export async function saveAiMode(mode: AiMode): Promise<ActionResult> {
     return done('Modus gespeichert.');
   } catch (e) { return fail(e); }
 }
+
+/** Several missed study blocks at once: one "Ja" re-plans everything, one "Nein" dismisses all of them. */
+export async function respondToMissed(ids: string[], accept: boolean): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const open = [];
+    for (const id of ids.slice(0, 50)) {
+      const s = await getSuggestion(user.id, id);
+      if (s && s.status === 'open' && s.kind === 'missed') open.push(s);
+    }
+    if (!open.length) throw new InputError('Diese Vorschläge sind nicht mehr aktuell.');
+    for (const s of open) await setSuggestionStatus(user.id, s.id, accept ? 'accepted' : 'dismissed');
+    if (!accept) return done('Alles klar, ich lasse es so.');
+    await applyPlan(user, await proposePlan(user, { kind: 'all' }));
+    return done('Erledigt – die verpasste Lernzeit ist neu eingeplant.');
+  } catch (e) { return fail(e); }
+}

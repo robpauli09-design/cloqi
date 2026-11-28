@@ -8,7 +8,7 @@ import { getProgress } from '@/lib/stats';
 import { formatDateDe, relativeDayDe, utcToZoned, WEEKDAYS_SHORT_DE } from '@/lib/time';
 import { CATEGORY_META, TASK_KIND_LABELS, type CalendarItem } from '@/lib/types';
 import { Mascot } from '@/components/Mascot';
-import { StudyCheck, SuggestionActions } from '@/components/ItemActions';
+import { MissedActions, StudyCheck, SuggestionActions } from '@/components/ItemActions';
 import { ProgressRing } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -45,6 +45,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const name = user.name || 'du';
   const goal = p.dailyGoal ? p.todayMinutes / p.dailyGoal : 0;
   const nowIso = new Date().toISOString();
+  // several missed study blocks → one card ("BW 15:45, ENWS 15:00")
+  const missed = d.suggestions.filter(x => x.kind === 'missed');
+  const missedLabels = missed.map(m => m.message.match(/deinen (.+?)-Lernblock \((\d\d:\d\d) Uhr\)/)).filter(Boolean).map(m => `${m![1]} ${m![2]}`).join(', ');
 
   return (
     <div className="space-y-6">
@@ -116,6 +119,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </section>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-6">
         {/* My day */}
         <section className="card card-pad">
           <div className="flex items-center justify-between">
@@ -160,13 +164,44 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
         </section>
 
+          {/* Open tasks */}
+          <section className="card card-pad">
+            <div className="flex items-center justify-between">
+              <h2 className="h2">Offene Aufgaben</h2>
+              <Link href="/learn" className="btn-ghost btn-sm">Learn <ArrowRight size={14} /></Link>
+            </div>
+            {d.openTasks.length ? (
+              <ul className="mt-4 space-y-2">
+                {d.openTasks.map(task => (
+                  <li key={task.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-danger-soft text-danger"><ListTodo size={16} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{TASK_KIND_LABELS[task.kind]} {task.subject}</p>
+                      <p className="text-xs text-ink-soft">{relativeDayDe(utcToZoned(task.dueAt, tz).date, d.today)}, {t(task.dueAt)} Uhr</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted mt-3">Keine offenen Tests oder Aufgaben. 🎉</p>}
+            {p.openTasks > d.openTasks.length && (
+              <Link href="/learn" className="mt-2 inline-flex text-sm font-semibold text-leaf-dark">+ {p.openTasks - d.openTasks.length} weitere in Learn</Link>
+            )}
+          </section>
+        </div>
+
         <div className="space-y-6">
           {/* Suggestions & conflicts */}
           {(d.suggestions.length > 0 || d.conflicts.length > 0) && (
             <section className="card card-pad">
               <h2 className="h2">Was hat sich verändert?</h2>
               <ul className="mt-4 space-y-3">
-                {d.suggestions.map(s => (
+                {missed.length > 1 && (
+                  <li className="rounded-2xl border border-line bg-paper/60 p-4">
+                    <p className="text-sm font-medium">Du hast {missed.length} Lernblöcke verpasst{missedLabels ? ` (${missedLabels})` : ''}. Soll ich die Zeit neu einplanen?</p>
+                    <div className="mt-3"><MissedActions ids={missed.map(m => m.id)} /></div>
+                  </li>
+                )}
+                {d.suggestions.filter(s => missed.length < 2 || s.kind !== 'missed').map(s => (
                   <li key={s.id} className="rounded-2xl border border-line bg-paper/60 p-4">
                     <p className="text-sm font-medium">{s.message}</p>
                     <div className="mt-3"><SuggestionActions id={s.id} kind={s.kind} /></div>
@@ -223,27 +258,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 </span>
               ))}
             </div>
-          </section>
-
-          {/* Open tasks */}
-          <section className="card card-pad">
-            <div className="flex items-center justify-between">
-              <h2 className="h2">Offene Aufgaben</h2>
-              <Link href="/learn" className="btn-ghost btn-sm">Learn <ArrowRight size={14} /></Link>
-            </div>
-            {d.openTasks.length ? (
-              <ul className="mt-4 space-y-2">
-                {d.openTasks.map(task => (
-                  <li key={task.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-danger-soft text-danger"><ListTodo size={16} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{TASK_KIND_LABELS[task.kind]} {task.subject}</p>
-                      <p className="text-xs text-ink-soft">{relativeDayDe(utcToZoned(task.dueAt, tz).date, d.today)}, {t(task.dueAt)} Uhr</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="muted mt-3">Keine offenen Tests oder Aufgaben. 🎉</p>}
           </section>
 
           {user.prefs.cycleEnabled && (
