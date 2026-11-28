@@ -105,7 +105,7 @@ function Sidebar({ name, email, mascot, cycle, tabs, collapsed, onToggle }: NavP
 }
 
 /**
- * Phone: three tabs only – Kalender (incl. Heute, Lernen, Life), CLOQI AI in the middle, Profil
+ * Phone: three tabs only – Start (incl. Heute, Kalender, Lernen, Life), CLOQI AI in the middle, Profil
  * (incl. Wissen, Kalender verbinden, Cycle). Same structure as the Expo app.
  */
 const CAL_GROUP = ['/dashboard', '/calendar', '/learn', '/life', '/sport'];
@@ -125,7 +125,7 @@ export function MobileNav({ mascot }: { mascot: MascotName }) {
   return (
     <nav aria-label="Navigation" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-6 pt-1 backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-sm items-end justify-between">
-        {tab('/dashboard', 'Kalender', CalendarDays, inGroup(path, CAL_GROUP))}
+        {tab('/dashboard', 'Start', Home, inGroup(path, CAL_GROUP))}
         <Link href="/ai" aria-current={ai ? 'page' : undefined} aria-label="CLOQI AI"
           className="flex flex-1 flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold">
           <span className={`-mt-7 grid h-16 w-16 place-items-center rounded-full border-4 border-white shadow-lift transition active:scale-95 ${ai ? 'bg-leaf-dark' : 'bg-leaf'}`}>

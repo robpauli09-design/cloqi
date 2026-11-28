@@ -20,7 +20,7 @@ export function TabBar() {
 
   return (
     <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <Tab label="Kalender" icon={kalender ? 'calendar' : 'calendar-outline'} active={kalender} onPress={() => go('/')} />
+      <Tab label="Start" icon={kalender ? 'home' : 'home-outline'} active={kalender} onPress={() => go('/')} />
       <Pressable onPress={() => go('/ai')} style={st.center} accessibilityRole="tab" accessibilityLabel="CLOQI AI" accessibilityState={{ selected: ai }}>
         <View style={[st.bubble, { backgroundColor: ai ? colors.leafDark : colors.leaf }]}>
           <Mascot name={user?.mascot ?? 'cloki'} variant="head" size={46} />
