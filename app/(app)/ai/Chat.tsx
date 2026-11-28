@@ -316,7 +316,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
   const iconBtn = 'grid h-9 w-9 place-items-center rounded-xl text-ink-soft transition hover:bg-white hover:text-leaf-dark';
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9.5rem)] max-w-3xl flex-col lg:min-h-[calc(100dvh-4.5rem)]">
+    <div className="mx-auto -mb-32 flex min-h-[calc(100dvh-1.25rem)] max-w-3xl flex-col pb-24 lg:-mb-10 lg:min-h-[calc(100dvh-2rem)] lg:pb-0">
       {/* desktop: no title or line – just the icons in the top right corner */}
       <header className="flex items-center gap-1 border-b border-line pb-3 lg:fixed lg:right-6 lg:top-5 lg:z-30 lg:border-0 lg:pb-0">
         <h1 className="flex-1 font-display text-lg font-semibold lg:sr-only">CLOQI AI{aiEnabled ? '' : <span className="ml-2 text-xs font-medium text-ink-faint">Basis-Modus</span>}</h1>
@@ -411,7 +411,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
 
       <div className={empty
         ? 'relative mx-auto mt-6 w-full max-w-2xl'
-        : 'sticky bottom-28 z-20 mt-6 bg-paper pb-2 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-paper before:to-transparent after:absolute after:inset-x-0 after:top-full after:h-28 after:bg-paper lg:bottom-0 lg:pb-4 lg:after:hidden'}>
+        : 'sticky bottom-24 z-20 mt-6 bg-paper pb-2 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-paper before:to-transparent after:absolute after:inset-x-0 after:top-full after:h-28 after:bg-paper lg:bottom-0 lg:pb-5 lg:after:hidden'}>
         {!empty && away && (
           <button type="button" onClick={toBottom} aria-label="Zum Ende springen"
             className="absolute -top-12 left-1/2 z-10 grid h-9 w-9 -translate-x-1/2 animate-pop place-items-center rounded-full border border-line bg-white text-ink-soft shadow-lift hover:text-leaf-dark">
@@ -482,6 +482,7 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
                   if (e.key === 'Tab' && e.shiftKey && aiEnabled) { e.preventDefault(); changeMode(nextMode(mode)); }
                 }}
                 placeholder="Schreib CLOQI …" className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm outline-none" />
+              {aiEnabled && <ModeSwitch mode={mode} onChange={changeMode} />}
               {canSend ? (
                 <button className="grid h-10 w-10 shrink-0 animate-pop place-items-center rounded-full bg-leaf-dark text-white" aria-label="Senden"><ArrowUp size={19} /></button>
               ) : (
@@ -493,7 +494,6 @@ export function Chat({ mascot, name, aiEnabled, initialText, initialMode = 'edit
             </form>
           )}
         </div>
-        {aiEnabled && <div className="mt-1.5 flex items-center px-2"><ModeSwitch mode={mode} onChange={changeMode} /></div>}
       </div>
       {empty && (
         <div className="mx-auto mb-auto mt-5 flex w-full max-w-2xl flex-wrap justify-center gap-2 pb-6">

@@ -26,11 +26,13 @@ export function ModeSwitch({ mode, onChange, disabled }: { mode: AiMode; onChang
     <div ref={box} className="relative">
       <button type="button" disabled={disabled} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
         title="Modus wechseln (Shift + Tab)"
-        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition disabled:opacity-40 ${mode === 'auto' ? 'text-ai hover:bg-ai-soft' : mode === 'ask' ? 'text-[#a55912] hover:bg-warn-soft' : 'text-ink-soft hover:bg-white'}`}>
-        <Icon size={13} /> {cur.label} <ChevronDown size={12} className={`transition ${open ? 'rotate-180' : ''}`} />
+        aria-label={`Modus: ${cur.label}`}
+        className={`flex h-10 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition disabled:opacity-40 ${mode === 'auto' ? 'text-ai hover:bg-ai-soft' : mode === 'ask' ? 'text-[#a55912] hover:bg-warn-soft' : 'text-ink-soft hover:bg-paper'}`}>
+        {/* inside the input like Claude: on phones just the icon */}
+        <Icon size={15} /> <span className="hidden whitespace-nowrap sm:inline">{cur.label}</span> <ChevronDown size={12} className={`hidden transition sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div role="menu" aria-label="Modus" className="absolute bottom-full left-0 z-30 mb-2 w-[min(320px,calc(100vw-2rem))] animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-lift">
+        <div role="menu" aria-label="Modus" className="absolute bottom-full right-0 z-30 mb-3 w-[min(320px,calc(100vw-2rem))] animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-lift">
           <p className="flex items-center justify-between px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
             Modus <span className="hidden font-medium normal-case tracking-normal sm:inline">Shift + Tab zum Wechseln</span>
           </p>

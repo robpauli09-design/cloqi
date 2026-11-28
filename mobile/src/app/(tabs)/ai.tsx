@@ -338,6 +338,12 @@ export default function Ai() {
                 value={text} onChangeText={setText} placeholder="Schreib CLOQI …" placeholderTextColor={colors.inkFaint}
                 style={st.input} multiline maxLength={2000} accessibilityLabel="Nachricht an CLOQI"
               />
+              {/* mode inside the input like Claude – just the icon on a phone */}
+              {enabled && (
+                <Pressable onPress={() => setModeOpen(true)} hitSlop={4} style={st.roundBtn} accessibilityRole="button" accessibilityLabel={`Modus: ${curMode.label}. Ändern`}>
+                  <Ionicons name={curMode.icon} size={20} color={mode === 'auto' ? colors.ai : mode === 'ask' ? '#A55912' : colors.inkSoft} />
+                </Pressable>
+              )}
               {canSend ? (
                 <Pressable onPress={() => send(text)} style={[st.roundBtn, st.sendBtn]} accessibilityRole="button" accessibilityLabel="Senden">
                   <Ionicons name="arrow-up" size={21} color={colors.white} />
@@ -348,13 +354,6 @@ export default function Ai() {
                 </Pressable>
               )}
             </View>
-          )}
-          {enabled && (
-            <Pressable onPress={() => setModeOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Modus: ${curMode.label}. Ändern`} style={st.modeChip}>
-              <Ionicons name={curMode.icon} size={13} color={mode === 'auto' ? colors.ai : mode === 'ask' ? '#A55912' : colors.inkSoft} />
-              <T style={{ fontSize: 12, fontFamily: font.semibold, color: mode === 'auto' ? colors.ai : mode === 'ask' ? '#A55912' : colors.inkSoft }}>{curMode.label}</T>
-              <Ionicons name="chevron-up" size={12} color={colors.inkFaint} />
-            </Pressable>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -436,7 +435,6 @@ export default function Ai() {
 }
 
 const st = StyleSheet.create({
-  modeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 8, paddingTop: 6, paddingBottom: 2 },
   quickYes: { backgroundColor: colors.leafDark, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
   quickNo: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 2 },
