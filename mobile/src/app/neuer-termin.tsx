@@ -31,14 +31,14 @@ const validTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  */
 export default function NeuerTermin() {
   const router = useRouter();
-  const p = useLocalSearchParams<{ id?: string; occ?: string; scope?: string; date?: string; start?: string; routine?: string }>();
+  const p = useLocalSearchParams<{ id?: string; occ?: string; scope?: string; date?: string; start?: string; routine?: string; cat?: string }>();
   const routine = p.routine === '1' && !p.id; // Start → + → Routine: weekly, leisure
   const editing = Boolean(p.id);
   const [loaded, setLoaded] = useState(!p.id); // edit mode: form appears once the event is loaded
   const insets = useSafeAreaInsets();
   const [today, setToday] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(p.cat === 'training' && !p.id ? 'Training' : '');
   // prefilled from a tap in the day view: one hour from the tapped time
   const [start, setStart] = useState(p.start && !p.id ? p.start : '16:00');
   const [end, setEnd] = useState(() => {
@@ -46,7 +46,7 @@ export default function NeuerTermin() {
     const [h, m] = p.start.split(':').map(Number);
     return `${String(Math.min(23, h + 1)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   });
-  const [category, setCategory] = useState(routine ? 'freizeit' : 'privat');
+  const [category, setCategory] = useState(routine ? 'freizeit' : p.cat === 'training' && !p.id ? 'training' : 'privat');
   const [reminder, setReminder] = useState('15');
   const [repeat, setRepeat] = useState(routine ? 'weekly' : 'none');
   const [repeatDays, setRepeatDays] = useState<number[]>([]);

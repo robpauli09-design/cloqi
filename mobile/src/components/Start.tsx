@@ -269,8 +269,12 @@ function SheetModal({ sheet, close, data, setSheet, reload }: { sheet: Sheet | n
               <View style={st.grid}>
                 <AddOpt icon="calendar-outline" c="freizeit" label="Termin" hint="Arzt, Treffen, Kino" onPress={() => go('/neuer-termin')} />
                 {data.lenses.includes('lernen') && <AddOpt icon="book-outline" c="pruefung" label="Test / Hausübung" hint="Lernzeit plant CLOQI" onPress={() => setSheet({ type: 'add', form: 'test' })} />}
+                {data.lenses.includes('sport') && <AddOpt icon="barbell-outline" c="training" label="Training" hint="fix einplanen" onPress={() => go('/neuer-termin', { cat: 'training' })} />}
                 {data.lenses.includes('frei') && <AddOpt icon="repeat-outline" c="schule" label="Routine" hint="jede Woche gleich" onPress={() => go('/neuer-termin', { routine: '1' })} />}
                 {data.cycle && <AddOpt icon="flower-outline" c="freizeit" label="Periode" hint="privat & verschlüsselt" onPress={() => setSheet({ type: 'add', form: 'cycle' })} />}
+                {/* an odd number would leave one tile alone – the last one is then "just tell CLOQI" */}
+                {(1 + [data.lenses.includes('lernen'), data.lenses.includes('sport'), data.lenses.includes('frei'), data.cycle].filter(Boolean).length) % 2 === 1 &&
+                  <AddOpt icon="sparkles-outline" c="lernen" label="CLOQI fragen" hint="einfach sagen, was ansteht" onPress={() => go('/ai')} />}
               </View>
             </View>
           )}

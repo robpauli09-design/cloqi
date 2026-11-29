@@ -496,6 +496,13 @@ function AddSheet({ data, form, pick, done }: { data: StartData; form?: Extract<
               <span><span className="block text-sm font-semibold">{o.label}</span><span className="block text-xs text-ink-soft">{o.hint}</span></span>
             </button>
           ))}
+          {/* an odd number would leave one tile alone – the last one is then "just tell CLOQI" */}
+          {opts.length % 2 === 1 && (
+            <Link href="/ai" className="flex flex-col items-start gap-2 rounded-2xl border border-dashed border-leaf/40 bg-leaf-soft/40 p-3.5 text-left transition duration-200 hover:-translate-y-px hover:shadow-card active:scale-[.98]">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf-soft text-leaf-dark"><Sparkles size={18} /></span>
+              <span><span className="block text-sm font-semibold">CLOQI fragen</span><span className="block text-xs text-ink-soft">einfach sagen, was ansteht</span></span>
+            </Link>
+          )}
         </div>
       </div>
     );
