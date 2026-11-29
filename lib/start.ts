@@ -1,7 +1,7 @@
 import 'server-only';
 import { dayRange, getCalendarItems } from './calendar';
 import { buildDashboard } from './insights';
-import { listBlocks, listTasks, listThreads } from './repo';
+import { listBlocks, listCalendars, listTasks, listThreads } from './repo';
 import { listTemplates } from './sport';
 import { setLabel } from './sport-data';
 import { getProgress } from './stats';
@@ -35,6 +35,8 @@ export interface StartData {
   suggestions: Suggestion[]; conflicts: Conflict[];
   progress: { weekDone: number; weekPlanned: number; streak: number; todayMinutes: number; dailyGoal: number };
   lenses: Lens[]; cycle: boolean; firstChat: boolean;
+  /** calendars switched off – Start offers to show them again (e.g. WebUntis hidden on the desktop) */
+  hiddenCalendars: { id: string; name: string }[];
 }
 
 const LENS_OF: Partial<Record<Category, Lens>> = { schule: 'schule', lernen: 'lernen', pruefung: 'lernen', hausuebung: 'lernen', training: 'sport', freizeit: 'frei', privat: 'frei' };
@@ -46,10 +48,10 @@ export async function buildStart(user: User, now = new Date()): Promise<StartDat
   const today = todayIn(tz, now);
   const weekStart = startOfWeek(today);
   const until = addDays(today, 14);
-  const [items, dash, progress, tasks, blocks, templates, threads] = await Promise.all([
+  const [items, dash, progress, tasks, blocks, templates, threads, calendars] = await Promise.all([
     getCalendarItems(user, dayRange(weekStart, tz).from, dayRange(until, tz).from),
     buildDashboard(user, now), getProgress(user, now), listTasks(user.id, { openOnly: true }), listBlocks(user.id),
-    user.prefs.navTabs.includes('sport') ? listTemplates(user.id) : Promise.resolve([]), listThreads(user.id, 1),
+    user.prefs.navTabs.includes('sport') ? listTemplates(user.id) : Promise.resolve([]), listThreads(user.id, 1), listCalendars(user.id),
   ]);
   const t = (iso: string) => utcToZoned(iso, tz).time;
   const d = (iso: string) => utcToZoned(iso, tz).date;
@@ -133,6 +135,7 @@ export async function buildStart(user: User, now = new Date()): Promise<StartDat
     progress: { weekDone: progress.weekDone, weekPlanned: progress.weekPlanned, streak: progress.streak, todayMinutes: progress.todayMinutes, dailyGoal: progress.dailyGoal },
     lenses: ['schule', ...(tabs.includes('learn') ? ['lernen' as const] : []), ...(tabs.includes('sport') ? ['sport' as const] : []), ...(tabs.includes('life') ? ['frei' as const] : [])],
     cycle: user.prefs.cycleEnabled, firstChat: threads.length === 0,
+    hiddenCalendars: calendars.filter(c => !c.visible).map(c => ({ id: c.id, name: c.name })),
   };
 }
 

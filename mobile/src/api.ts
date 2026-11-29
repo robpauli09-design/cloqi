@@ -179,4 +179,5 @@ export interface StartData {
   suggestions: { id: string; kind: string; message: string }[];
   progress: { weekDone: number; weekPlanned: number; streak: number; todayMinutes: number; dailyGoal: number };
   lenses: Lens[]; cycle: boolean; firstChat: boolean;
+  hiddenCalendars?: { id: string; name: string }[];
 }

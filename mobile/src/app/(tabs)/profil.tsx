@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { API_URL, api, errorText, type AppUser, type Gender, type MascotName } from '@/api';
 import { useAuth } from '@/auth';
+import { CalendarSwitches } from '@/components/CalendarSwitches';
 import { Mascot, mascotFor } from '@/components/Mascot';
 import { Button, Card, ErrorBox, Input, Select, T } from '@/components/ui';
 import { colors, font } from '@/theme';
@@ -80,6 +81,8 @@ export default function Profil() {
           {msg && (msg.ok ? <T style={{ color: colors.leafDark, fontFamily: font.semibold }}>{msg.text}</T> : <ErrorBox text={msg.text} />)}
           <Button title="Speichern" onPress={save} loading={busy} disabled={!name.trim()} />
         </Card>
+
+        <CalendarSwitches />
 
         <Card style={{ paddingVertical: 4, paddingHorizontal: 0 }}>
           {WEB.map((w, i) => (

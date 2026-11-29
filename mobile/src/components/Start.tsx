@@ -52,6 +52,18 @@ export function StartView({ mode }: { mode: 'tag' | 'woche' }) {
         {!data && !error ? <StartBones /> : data && (
           <>
             <Note data={data} mode={mode} dayIdx={dayIdx} />
+            {!!data.hiddenCalendars?.length && (
+              // a hidden calendar (e.g. WebUntis switched off on the desktop) would silently empty the day – one tap to undo
+              <View style={st.hidden}>
+                <T style={{ flex: 1, fontSize: 13 }}><T style={{ fontFamily: font.semibold, fontSize: 13 }}>{data.hiddenCalendars.map(c => c.name).join(', ')}</T> {data.hiddenCalendars.length === 1 ? 'ist' : 'sind'} ausgeblendet.</T>
+                <Pressable onPress={async () => {
+                  void Haptics.selectionAsync();
+                  try { for (const c of data.hiddenCalendars ?? []) await api('/calendars', { method: 'PATCH', body: { id: c.id, visible: true } }); await reload(); } catch (e) { setError(errorText(e)); }
+                }} style={({ pressed }) => [st.chip, pressed && st.pressed]} accessibilityRole="button">
+                  <T style={[st.chipText, { color: colors.leafDark }]}>Einblenden</T>
+                </Pressable>
+              </View>
+            )}
             {data.firstChat && (
               <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [st.first, pressed && st.pressed]} accessibilityRole="button">
                 <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.leafDark} />
@@ -410,6 +422,7 @@ function CycleForm({ done }: { done: () => void }) {
 
 const st = StyleSheet.create({
   scroll: { padding: 16, gap: 14, paddingBottom: 140 },
+  hidden: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
   noteLabel: { fontSize: 10, fontFamily: font.bold, letterSpacing: 1.2, color: colors.leafDark, textTransform: 'uppercase' },
   first: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, borderWidth: 2, borderColor: '#7CC51B55', backgroundColor: colors.white },

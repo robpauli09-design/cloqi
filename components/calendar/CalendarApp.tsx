@@ -132,7 +132,7 @@ export function CalendarApp(props: CalendarAppProps) {
           </button>
         </header>
 
-        <details className="card mb-4 hidden p-4 lg:block xl:hidden">
+        <details className="card mb-4 p-4 xl:hidden">
           <summary className="cursor-pointer text-sm font-semibold">Kalender & Kategorien ein-/ausblenden</summary>
           <div className="mt-3"><CalendarList calendars={calendars} /></div>
         </details>

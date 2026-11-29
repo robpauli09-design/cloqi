@@ -4,7 +4,7 @@ import { createContext, useActionState, useContext, useEffect, useMemo, useState
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock3, Dumbbell, Flower2, MapPin, MessageCircleHeart, Play, Plus, Repeat, Sparkles, X } from 'lucide-react';
-import { createEventAction, addRoutineAction } from '@/app/actions/calendar';
+import { createEventAction, addRoutineAction, toggleCalendarVisibility } from '@/app/actions/calendar';
 import { quickTaskAction } from '@/app/actions/learn';
 import { logCycle } from '@/app/actions/settings';
 import { startWorkoutAction } from '@/app/actions/sport';
@@ -65,6 +65,8 @@ export function StartView({ data, mascot }: { data: StartData; mascot: MascotNam
           <p className="text-sm text-ink">{view === 'tag' && dayIdx === 0 ? data.note : view === 'woche' ? data.weekNote : noteFor(day.items)}</p>
         </div>
       </div>
+
+      {data.hiddenCalendars.length > 0 && <HiddenCalendars list={data.hiddenCalendars} />}
 
       {data.firstChat && (
         <Link href="/ai" className="flex items-center gap-3 rounded-2xl border-2 border-leaf/30 bg-white p-3.5 text-sm font-semibold transition hover:border-leaf/60">
@@ -170,6 +172,23 @@ async function startTraining(templateId: string | null, router: ReturnType<typeo
   const r = await startWorkoutAction(templateId);
   if (!r.ok) { toast(r.error ?? 'Konnte das Training nicht starten.', 'error'); return; }
   router.push('/sport');
+}
+
+/** a hidden calendar (e.g. WebUntis switched off on the desktop) would silently empty the day – say so, one tap to undo */
+function HiddenCalendars({ list }: { list: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const show = () => start(async () => {
+    for (const c of list) await toggleCalendarVisibility(c.id, true);
+    toast(list.length === 1 ? `${list[0].name} ist wieder sichtbar.` : 'Alle Kalender sind wieder sichtbar.');
+    router.refresh();
+  });
+  return (
+    <div className="flex animate-rise items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
+      <span className="min-w-0 flex-1 text-ink-soft"><b className="text-ink">{list.map(c => c.name).join(', ')}</b> {list.length === 1 ? 'ist' : 'sind'} ausgeblendet.</span>
+      <button onClick={show} disabled={pending} className="btn-outline btn-sm shrink-0">{pending ? '…' : 'Einblenden'}</button>
+    </div>
+  );
 }
 
 function Chip({ on, dot, onClick, children }: { on: boolean; dot?: string; onClick: () => void; children: React.ReactNode }) {
