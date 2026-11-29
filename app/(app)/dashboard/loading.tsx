@@ -1,65 +1,36 @@
-import { Bone, CardSkeleton, Lines, SkeletonPage } from '@/components/Skeleton';
+import { Bone, SkeletonPage } from '@/components/Skeleton';
 
+/** Start: header, CLOQI note, Tag|Woche, filter chips and the timeline – same shape as the real page. */
 export default function Loading() {
   return (
-    <SkeletonPage>
-      {/* greeting */}
-      <section className="card relative overflow-hidden bg-gradient-to-br from-white via-white to-leaf-soft">
-        <div className="flex flex-col-reverse gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
-          <div className="flex-1">
-            <Bone className="h-3 w-48" />
-            <Bone className="mt-3 h-9 w-full max-w-sm sm:h-10" />
-            <Bone className="mt-3 h-4 w-44" />
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-leaf/20 bg-white/80 p-4">
-              <Bone className="h-5 w-5 shrink-0 rounded-full" />
-              <div className="flex-1 space-y-2"><Bone className="h-3 w-24" /><Bone className="h-3.5 w-3/4" /></div>
-            </div>
-          </div>
-          <Bone className="mx-auto h-[150px] w-[150px] shrink-0 rounded-full sm:mx-0 sm:h-[190px] sm:w-[190px]" />
+    <SkeletonPage className="mx-auto max-w-5xl space-y-5">
+      <header className="flex items-start gap-3">
+        <div className="flex-1 space-y-2.5"><Bone className="h-3 w-44" /><Bone className="h-8 w-48" /></div>
+        <Bone className="h-10 w-10 rounded-xl" />
+        <Bone className="hidden h-10 w-32 rounded-xl lg:block" />
+      </header>
+      <div className="flex items-start gap-3 rounded-2xl border border-line bg-white p-3.5">
+        <Bone className="h-9 w-9 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2"><Bone className="h-2.5 w-24" /><Bone className="h-3.5 w-4/5" /></div>
+      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div>
+          <Bone className="h-[46px] w-full rounded-2xl" />
+          <div className="mt-3 flex gap-2">{['w-16', 'w-20', 'w-20', 'w-16', 'w-24'].map((w, i) => <Bone key={i} className={`h-8 ${w} shrink-0 rounded-full`} />)}</div>
+          <Bone className="mx-auto mt-5 h-4 w-40" />
+          <ul className="mt-4 space-y-2">
+            {[0, 1, 2, 3, 4].map(i => (
+              <li key={i} className="grid grid-cols-[40px_16px_minmax(0,1fr)] items-center">
+                <Bone className="ml-auto mr-1.5 h-3 w-9" /><Bone className="mx-auto h-3 w-3 rounded-full" /><Bone className="h-[54px] rounded-2xl" />
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-      {/* stat tiles */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map(i => (
-          <div key={i} className="card p-4">
-            <Bone className="h-3 w-3/4" />
-            <Bone className="mt-3 h-5 w-10" />
-            <Bone className="mt-2 h-3 w-1/2" />
-          </div>
-        ))}
-      </section>
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-6">
-          <CardSkeleton title="w-28">
-            <ul className="space-y-3">
-              {[0, 1, 2, 3].map(i => (
-                <li key={i} className="flex items-center gap-3">
-                  <Bone className="h-3 w-11 shrink-0" />
-                  <Bone className="h-12 flex-1 rounded-xl" />
-                </li>
-              ))}
-            </ul>
-          </CardSkeleton>
-          <CardSkeleton title="w-40">
-            <ul className="space-y-3">
-              {[0, 1, 2].map(i => (
-                <li key={i} className="flex items-center gap-3">
-                  <Bone className="h-9 w-9 shrink-0 rounded-xl" />
-                  <div className="flex-1 space-y-1.5"><Bone className="h-3.5 w-40" /><Bone className="h-3 w-28" /></div>
-                </li>
-              ))}
-            </ul>
-          </CardSkeleton>
-        </div>
-        <div className="space-y-6">
-          <CardSkeleton title="w-36">
-            <div className="flex items-center gap-5">
-              <Bone className="h-[88px] w-[88px] shrink-0 rounded-full" />
-              <Lines n={4} className="flex-1" />
-            </div>
-            <div className="mt-5 grid grid-cols-7 gap-2">{Array.from({ length: 7 }, (_, i) => <Bone key={i} className="h-14 rounded-lg" />)}</div>
-          </CardSkeleton>
-        </div>
+        <aside className="hidden space-y-3 xl:block">
+          <Bone className="h-3 w-24" />
+          {[0, 1, 2].map(i => <Bone key={i} className="h-[66px] rounded-2xl" />)}
+          <Bone className="mt-2 h-[110px] rounded-2xl" />
+        </aside>
       </div>
     </SkeletonPage>
   );

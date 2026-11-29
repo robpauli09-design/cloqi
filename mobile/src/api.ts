@@ -160,3 +160,23 @@ export async function apiStream(path: string, body: unknown, onEvent: (e: Stream
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Da ist etwas schiefgelaufen.');
+
+/** Start (GET /start) – same shape as lib/start.ts on the server. */
+export type Lens = 'schule' | 'lernen' | 'sport' | 'frei';
+export interface StartItem {
+  key: string; kind: 'event' | 'lesson' | 'study' | 'deadline' | 'school'; id: string; title: string; sub: string | null;
+  date: string; start: string; end: string; allDay: boolean; category: string; lens: Lens | null; status: string;
+  taskId: string | null; occurrenceDate: string | null; location: string | null; templateId: string | null;
+  lessons?: { title: string; start: string; end: string; room: string | null; cancelled: boolean }[];
+}
+export interface StartTest { id: string; title: string; subject: string; due: string; dueLabel: string; blocksDone: number; blocksTotal: number; blocks: { date: string; start: string; done: boolean }[] }
+export interface StartTraining { id: string; name: string; when: string | null; eventId: string | null; exercises: { name: string; sets: string }[] }
+export interface StartData {
+  today: string; nowTime: string; name: string;
+  days: { date: string; label: string; items: StartItem[] }[];
+  week: { date: string; short: string; long: string; today: boolean; past: boolean; hours: Record<Lens, number> }[];
+  note: string; weekNote: string; tests: StartTest[]; trainings: StartTraining[];
+  suggestions: { id: string; kind: string; message: string }[];
+  progress: { weekDone: number; weekPlanned: number; streak: number; todayMinutes: number; dailyGoal: number };
+  lenses: Lens[]; cycle: boolean; firstChat: boolean;
+}

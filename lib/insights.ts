@@ -59,7 +59,7 @@ export async function buildDashboard(user: User, now = new Date()): Promise<Dash
       ? `Dein ${TASK_KIND_LABELS[nextTask.kind]} in ${nextTask.subject} ist ${daysToTask === 1 ? 'morgen' : `in ${daysToTask} Tagen`}. Ich habe dir ${planned} Lernblöcke eingeplant.`
       : `Dein ${TASK_KIND_LABELS[nextTask.kind]} in ${nextTask.subject} ist ${daysToTask === 1 ? 'morgen' : `in ${daysToTask} Tagen`} – soll ich dir Lernzeit einplanen? Schau in „Learn“.`;
   } else if (lessonsTomorrow.length >= 7) insight = `Morgen hast du einen langen Schultag (${lessonsTomorrow.length} Stunden). Erledige heute schon, was geht.`;
-  else if (studyToday.length) insight = `Ich habe deinen Tag vorbereitet: ${studyToday.length} Lernblock${studyToday.length > 1 ? 'e' : ''} warten auf dich.`;
+  else if (studyToday.length) insight = `Ich habe deinen Tag vorbereitet: ${studyToday.length === 1 ? 'ein Lernblock wartet' : `${studyToday.length} Lernblöcke warten`} auf dich.`;
   else if (freeToday.length) insight = `Du hast heute zwischen ${freeToday[0].start} und ${freeToday[0].end} Uhr noch nichts geplant.`;
 
   return {

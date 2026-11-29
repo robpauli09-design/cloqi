@@ -86,3 +86,21 @@ export async function deleteTaskAction(id: string): Promise<ActionResult> {
     return { ok: true, message: 'Gelöscht, inklusive Lernblöcken.' };
   } catch (e) { return fail(e); }
 }
+
+/** Quick add from Start (+): enter the test and plan its study time right away – no extra step. */
+export async function quickTaskAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const kind = String(form.get('kind')) as TaskKind;
+    if (!KINDS.includes(kind)) throw new InputError('Bitte wähle eine Art.');
+    const taskId = await createTaskFor(user, {
+      subject: text(form, 'subject', { required: true, max: 60, label: 'Fach' }),
+      kind, day: date(form, 'date'), time: String(form.get('time') || '08:00'),
+      difficulty: int(form, 'difficulty', 1, 3, 2) as 1 | 2 | 3,
+    });
+    const p = await proposePlan(user, { kind: 'task', taskId });
+    await applyPlan(user, p);
+    revalidatePath('/', 'layout');
+    return { ok: true, message: p.blocks.length ? `Eingetragen – ${p.blocks.length} Lernblöcke eingeplant.` : 'Eingetragen. Für Lernzeit war kein freier Platz – schau in Learn.' };
+  } catch (e) { return fail(e); }
+}

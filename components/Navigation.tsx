@@ -12,7 +12,7 @@ import { SIDEBAR_COOKIE } from '@/lib/sidebar';
 
 // CLOQI AI right after Home – it is the heart of the app
 const NAV = [
-  { href: '/dashboard', label: 'Home', icon: Home },
+  { href: '/dashboard', label: 'Start', icon: Home },
   { href: '/ai', label: 'CLOQI AI', icon: MessageCircleHeart },
   { href: '/calendar', label: 'Kalender', icon: CalendarDays },
   { href: '/learn', label: 'Learn', icon: BookOpen },

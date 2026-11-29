@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo, ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -118,7 +118,7 @@ export function Pill({ children, color = colors.leafDark, bg = colors.leafSoft }
 
 /** Skeleton placeholder (same tones as the website): gently pulses while data loads, still with "Bewegung reduzieren". */
 export function Bone({ w = '100%', h = 14, r = 8, style }: { w?: number | `${number}%`; h?: number; r?: number; style?: StyleProp<ViewStyle> }) {
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [pulse] = useState(() => new Animated.Value(1));
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null;
     let alive = true;

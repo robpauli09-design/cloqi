@@ -61,3 +61,16 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none !important; }
 }
+
+/* Start: calm micro-animations (all shortened by prefers-reduced-motion above) */
+@keyframes sheetUp { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes riseIn { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.stagger > * { animation: riseIn .32s cubic-bezier(.2,.8,.2,1) both; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(4) { animation-delay: 90ms; }
+.stagger > *:nth-child(5) { animation-delay: 120ms; }
+.stagger > *:nth-child(6) { animation-delay: 150ms; }
+.stagger > *:nth-child(n+7) { animation-delay: 170ms; }

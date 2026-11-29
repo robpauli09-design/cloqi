@@ -31,7 +31,8 @@ const validTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  */
 export default function NeuerTermin() {
   const router = useRouter();
-  const p = useLocalSearchParams<{ id?: string; occ?: string; scope?: string; date?: string; start?: string }>();
+  const p = useLocalSearchParams<{ id?: string; occ?: string; scope?: string; date?: string; start?: string; routine?: string }>();
+  const routine = p.routine === '1' && !p.id; // Start → + → Routine: weekly, leisure
   const editing = Boolean(p.id);
   const [loaded, setLoaded] = useState(!p.id); // edit mode: form appears once the event is loaded
   const insets = useSafeAreaInsets();
@@ -45,9 +46,9 @@ export default function NeuerTermin() {
     const [h, m] = p.start.split(':').map(Number);
     return `${String(Math.min(23, h + 1)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   });
-  const [category, setCategory] = useState('privat');
+  const [category, setCategory] = useState(routine ? 'freizeit' : 'privat');
   const [reminder, setReminder] = useState('15');
-  const [repeat, setRepeat] = useState('none');
+  const [repeat, setRepeat] = useState(routine ? 'weekly' : 'none');
   const [repeatDays, setRepeatDays] = useState<number[]>([]);
   const [location, setLocation] = useState('');
   const [error, setError] = useState<string | null>(null);
