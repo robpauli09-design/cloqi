@@ -145,7 +145,18 @@ function DayList({ data, dayIdx, setDayIdx, lens, open }: { data: StartData; day
         <Pressable onPress={() => setDayIdx(Math.min(data.days.length - 1, dayIdx + 1))} disabled={dayIdx === data.days.length - 1} hitSlop={10} accessibilityLabel="Nächster Tag"><Ionicons name="chevron-forward" size={20} color={colors.inkSoft} /></Pressable>
       </View>
       {rows.length === 0
-        ? <View style={st.empty}><T variant="muted" style={{ textAlign: 'center' }}>{lens ? `Nichts aus „${LENS[lens].label}“ an diesem Tag.` : 'Noch nichts geplant. Tipp auf + oder sag es CLOQI.'}</T></View>
+        ? <View style={[st.empty, { alignItems: 'center', gap: 10 }]}>
+            <T variant="muted" style={{ textAlign: 'center' }}>{lens ? (lens === 'schule' ? `Keine Schule ${dayIdx === 0 ? 'heute' : 'an diesem Tag'}.` : `Nichts aus „${LENS[lens].label}“ an diesem Tag.`) : 'Noch nichts geplant. Tipp auf + oder sag es CLOQI.'}</T>
+            {/* empty filter (e.g. Schule on a Sunday): jump to the next day that has something of it */}
+            {(() => {
+              const next = lens ? data.days.findIndex((x, i) => i > dayIdx && x.items.some(it => it.lens === lens)) : -1;
+              return next > 0 ? (
+                <Pressable onPress={() => { void Haptics.selectionAsync(); setDayIdx(next); }} style={({ pressed }) => [st.chip, pressed && st.pressed]} accessibilityRole="button">
+                  <T style={[st.chipText, { color: colors.leafDark }]}>Nächste: {data.days[next].label}</T><Ionicons name="chevron-forward" size={14} color={colors.leafDark} />
+                </Pressable>
+              ) : null;
+            })()}
+          </View>
         : rows.map((r, i) => (
           <Rise key={r.gap ? r.key : r.item.key} i={i}>
             {r.gap

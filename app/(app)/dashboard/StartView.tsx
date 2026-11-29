@@ -206,11 +206,20 @@ function DayView({ data, dayIdx, setDayIdx, lens, open, onStart }: {
         </div>
       )}
 
-      {rows.length === 0 ? (
-        <p className="animate-rise rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-soft">
-          {lens ? `Nichts aus „${LENS[lens].label}“ an diesem Tag.` : 'Noch nichts geplant. Tipp auf + oder sag es CLOQI.'}
-        </p>
-      ) : (
+      {rows.length === 0 ? (() => {
+        // empty filter (e.g. Schule on a Sunday): offer the next day that has something of it
+        const next = lens ? data.days.findIndex((x, i) => i > dayIdx && x.items.some(it => it.lens === lens)) : -1;
+        return (
+          <div className="animate-rise rounded-2xl border border-dashed border-line px-4 py-7 text-center text-sm text-ink-soft">
+            <p>{lens ? (lens === 'schule' ? `Keine Schule ${dayIdx === 0 ? 'heute' : 'an diesem Tag'}.` : `Nichts aus „${LENS[lens].label}“ an diesem Tag.`) : 'Noch nichts geplant. Tipp auf + oder sag es CLOQI.'}</p>
+            {next > 0 && (
+              <button onClick={() => setDayIdx(next)} className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-leaf-dark shadow-sm transition hover:shadow-card active:scale-95">
+                Nächste: {data.days[next].label} <ChevronRight size={15} />
+              </button>
+            )}
+          </div>
+        );
+      })() : (
         <ol className="stagger relative space-y-2 before:absolute before:bottom-3 before:left-[47px] before:top-3 before:w-px before:bg-line">
           {rows.map(r => r.gap
             ? <li key={r.key} className="grid grid-cols-[40px_16px_minmax(0,1fr)] items-center">
