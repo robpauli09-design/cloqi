@@ -47,9 +47,9 @@ export function checkUrl(raw: string): URL {
 
 // ---------------------------------------------------------------- fetching
 
-interface Got { status: number; location?: string; type: string; body: string }
+interface Got { status: number; location?: string; type: string; body: string; raw: Buffer; tooBig?: boolean }
 
-function getOnce(u: URL, accept = 'text/html,text/plain,application/json;q=0.8'): Promise<Got> {
+function getOnce(u: URL, accept = 'text/html,text/plain,application/json;q=0.8', maxBytes = MAX_BYTES): Promise<Got> {
   return new Promise((resolve, reject) => {
     const lib = u.protocol === 'https:' ? https : http;
     const req = lib.get(u, {
@@ -58,15 +58,15 @@ function getOnce(u: URL, accept = 'text/html,text/plain,application/json;q=0.8')
     }, res => {
       const status = res.statusCode ?? 0;
       const type = String(res.headers['content-type'] ?? '');
-      if (status >= 300 && status < 400) { res.resume(); return resolve({ status, location: res.headers.location, type, body: '' }); }
+      if (status >= 300 && status < 400) { res.resume(); return resolve({ status, location: res.headers.location, type, body: '', raw: Buffer.alloc(0) }); }
       const chunks: Buffer[] = [];
-      let size = 0;
+      let size = 0, tooBig = false;
       res.on('data', (c: Buffer) => {
         size += c.length;
-        if (size > MAX_BYTES) { res.destroy(); return; }
+        if (size > maxBytes) { tooBig = true; res.destroy(); return; }
         chunks.push(c);
       });
-      res.on('close', () => resolve({ status, type, body: Buffer.concat(chunks).toString('utf8') }));
+      res.on('close', () => { const raw = Buffer.concat(chunks); resolve({ status, type, body: raw.toString('utf8'), raw, tooBig }); });
       res.on('error', reject);
     });
     req.on('timeout', () => req.destroy(new Error('Die Seite antwortet nicht.')));
@@ -124,6 +124,37 @@ export async function fetchPublicCalendar(raw: string): Promise<string> {
     return r.body;
   }
   throw new Error('Zu viele Weiterleitungen.');
+}
+
+/** https GET on a public host, redirects only within the same site (shared by the Moodle API and file downloads). */
+async function fetchSameSite(raw: string, accept: string, maxBytes: number): Promise<Got> {
+  let url = checkUrl(raw);
+  if (url.protocol !== 'https:') throw new Error('Nur https-Adressen.');
+  const home = site(url.hostname);
+  for (let hop = 0; hop < 4; hop++) {
+    const r = await getOnce(url, accept, maxBytes);
+    if (r.location) {
+      url = checkUrl(new URL(r.location, url).toString());
+      if (url.protocol !== 'https:' || site(url.hostname) !== home) throw new Error('Unerwartete Weiterleitung – Abruf abgebrochen.');
+      continue;
+    }
+    if (r.tooBig) throw new Error('Die Datei ist zu groß.');
+    if (r.status < 200 || r.status >= 300) throw new Error(`Abruf fehlgeschlagen (Fehler ${r.status}).`);
+    return r;
+  }
+  throw new Error('Zu viele Weiterleitungen.');
+}
+
+/** JSON from a public https API (e.g. a university's Moodle web service). */
+export async function fetchPublicJson(raw: string): Promise<unknown> {
+  const r = await fetchSameSite(raw, 'application/json', 4_000_000);
+  try { return JSON.parse(r.body); } catch { throw new Error('Unerwartete Antwort vom Server.'); }
+}
+
+/** A file (PDF, text …) from a public https server – bytes + type, max 15 MB. */
+export async function fetchPublicFile(raw: string): Promise<{ type: string; bytes: Buffer }> {
+  const r = await fetchSameSite(raw, '*/*', 15_000_000);
+  return { type: r.type, bytes: r.raw };
 }
 
 /** Opens a public page and returns part `part` of its readable text. */

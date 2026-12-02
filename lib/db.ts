@@ -112,6 +112,9 @@ const UPGRADES = [
   'ALTER TABLE study_settings ADD COLUMN IF NOT EXISTS pause_until date',
   // how much CLOQI AI may do on its own: ask (before every change) · edit (default: changes, asks before deleting) · auto
   "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ai_mode text NOT NULL DEFAULT 'edit' CHECK (ai_mode IN ('ask', 'edit', 'auto'))",
+  // Moodle materials (course files, pages, assignment texts) – index only, files are read on demand
+  'ALTER TABLE school_items DROP CONSTRAINT IF EXISTS school_items_kind_check',
+  "ALTER TABLE school_items ADD CONSTRAINT school_items_kind_check CHECK (kind IN ('assignment', 'page', 'moodle'))",
   // Moodle (calendar export link, read-only)
   'ALTER TABLE calendar_connections DROP CONSTRAINT IF EXISTS calendar_connections_provider_check',
   "ALTER TABLE calendar_connections ADD CONSTRAINT calendar_connections_provider_check CHECK (provider IN ('google', 'outlook', 'apple', 'webuntis', 'school', 'moodle'))",

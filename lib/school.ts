@@ -11,6 +11,7 @@ import 'server-only';
 import { db, newId } from './db';
 import { accessToken, ExpiredError, GRAPH } from './integrations';
 import { applyPlan, proposePlan } from './planning';
+import { readMoodle } from './moodle';
 import { createTask, getConnection, markConnectionSync, setTaskStatus, upsertConnection } from './repo';
 import type { User } from './types';
 import { htmlToText } from './text';
@@ -176,11 +177,15 @@ export async function searchSchool(user: User, query: string) {
   const rows = ws.length ? await q.all(
     `SELECT kind, external_id, title, context, body, due_at, done, modified_at,
        (${ws.map(() => '(CASE WHEN lower(title) LIKE ? THEN 2 ELSE 0 END + CASE WHEN lower(context) LIKE ? THEN 1 ELSE 0 END + CASE WHEN lower(body) LIKE ? THEN 1 ELSE 0 END)').join(' + ')}) AS score
-     FROM school_items WHERE user_id = ? ORDER BY score DESC, modified_at DESC NULLS LAST LIMIT 8`,
+     FROM school_items WHERE user_id = ? ORDER BY score DESC, modified_at DESC NULLS LAST LIMIT 12`,
     [...ws.flatMap(w => [`%${w}%`, `%${w}%`, `%${w}%`]), user.id]) : [];
   const hits = rows.filter(r => Number(r.score) > 0);
   const notes = hits.filter(r => r.kind === 'page').slice(0, 5).map(r => ({
     id: `p:${r.external_id}`, title: r.title, where: r.context, changed: r.modified_at ? String(r.modified_at).slice(0, 10) : null,
+  }));
+  const moodle = hits.filter(r => r.kind === 'moodle').slice(0, 6).map(r => ({
+    id: `m:${r.external_id}`, title: r.title, where: r.context, changed: r.modified_at ? String(r.modified_at).slice(0, 10) : null,
+    snippet: String(r.body).slice(0, 160) || undefined,
   }));
   const homework = hits.filter(r => r.kind === 'assignment').slice(0, 4).map(r => ({
     id: `a:${r.external_id}`, title: r.title, class: r.context, due: r.due_at ? new Date(String(r.due_at)).toISOString().slice(0, 10) : null,
@@ -188,7 +193,8 @@ export async function searchSchool(user: User, query: string) {
   }));
   // class files (Word, PDF, PowerPoint …) – live Microsoft Search, nothing stored
   let files: { name: string; where: string; snippet: string; url: string | null }[] = [];
-  const s = await graph(user, '/search/query', {
+  const ms = await getConnection(user.id, 'school');
+  const s = !ms || ms.status === 'expired' ? null : await graph(user, '/search/query', {
     method: 'POST',
     body: { requests: [{ entityTypes: ['driveItem'], query: { queryString: query.slice(0, 120) }, from: 0, size: 5, fields: ['name', 'webUrl', 'parentReference', 'lastModifiedDateTime'] }] },
   }).catch(() => null) as J | null;
@@ -197,7 +203,7 @@ export async function searchSchool(user: User, query: string) {
     name: String(h.resource?.name ?? ''), where: String(h.resource?.parentReference?.siteId ? 'Teams/SharePoint' : 'OneDrive'),
     snippet: htmlToText(String(h.summary ?? '')).replace(/<\/?c0>/g, '').slice(0, 220), url: h.resource?.webUrl ?? null,
   }));
-  return { notes, homework, files, hint: notes.length ? 'Mit schule_lesen(id) einen Treffer lesen (in Teilen).' : 'Nichts Passendes im Index – andere Suchbegriffe probieren.' };
+  return { notes, moodle, homework, files, hint: notes.length || moodle.length ? 'Mit schule_lesen(id) einen Treffer lesen (in Teilen).' : 'Nichts Passendes im Index – andere Suchbegriffe probieren.' };
 }
 
 /** Reads one note page (in parts of ~2,500 characters) or one homework. */
@@ -208,6 +214,7 @@ export async function readSchool(user: User, id: string, part = 1) {
     if (!r) throw new Error('Diese Hausübung kenne ich nicht.');
     return { title: r.title, class: r.context, due: r.due_at, handed_in: Boolean(r.done), instructions: String(r.body) || '(keine Angabe)', open_in_teams: r.web_url };
   }
+  if (id.startsWith('m:')) return readMoodle(user, id.slice(2), part);
   if (!id.startsWith('p:')) throw new Error('Unbekannte id – nimm eine id aus schule_suchen.');
   const r = await q.get("SELECT * FROM school_items WHERE user_id = ? AND kind = 'page' AND external_id = ?", [user.id, id.slice(2)]);
   if (!r) throw new Error('Diese Seite kenne ich nicht (mehr).');

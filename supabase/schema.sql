@@ -247,7 +247,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS tasks_external_idx ON tasks (user_id, external
 CREATE TABLE IF NOT EXISTS school_items (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind          text NOT NULL CHECK (kind IN ('assignment', 'page')),
+  kind          text NOT NULL CHECK (kind IN ('assignment', 'page', 'moodle')),
   external_id   text NOT NULL,
   title         text NOT NULL,
   context       text NOT NULL DEFAULT '',          -- class / notebook › section

@@ -24,3 +24,9 @@ export const isMoodleDeadline = (e: IcsEvent) => DUE.test(e.summary) && e.end.ge
 /** "Übungsblatt 3 ist fällig" → "Übungsblatt 3" */
 export const moodleTitle = (s: string) => s.replace(/\s*(ist fällig|is due|schließt|closes|endet|\(fällig\))\s*$/i, '').replace(/^(fällig|abgabe):\s*/i, '').trim() || 'Abgabe';
 export const moodleKind = (s: string): 'test' | 'hausuebung' => (QUIZ.test(s) ? 'test' : 'hausuebung');
+
+/** https://moodle.uni.at/moodle/calendar/export_execute.php → https://moodle.uni.at/moodle */
+export function moodleBase(calendarLink: string): string {
+  const u = new URL(calendarLink);
+  return `${u.origin}${u.pathname.replace(/\/calendar\/export_execute\.php$/i, '')}`;
+}

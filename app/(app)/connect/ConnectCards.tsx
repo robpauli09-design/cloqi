@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from 'react';
 import { Apple, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BookOpenText, CheckCircle2, GraduationCap, Copy, FileUp, Loader2, Lock, RefreshCw, School, Trash2, Unplug, XCircle } from 'lucide-react';
 import {
-  addHoliday, addLesson, connectMoodle, connectWebUntis, disconnect, lookupWebUntis, saveWebUntisGroups, enableAppleFeed, importTimetableFile, refreshProviderCalendars, removeHoliday,
+  addHoliday, addLesson, connectMoodle, connectMoodleKey, connectWebUntis, disconnect, disconnectMoodleKey, lookupWebUntis, saveWebUntisGroups, enableAppleFeed, importTimetableFile, refreshProviderCalendars, removeHoliday,
   removeLesson, saveFeedCategories, saveProviderSettings, syncNow, type WebUntisLookup,
 } from '@/app/actions/settings';
 import { formatDateDe, utcToZoned, WEEKDAYS_DE, WEEKDAYS_SHORT_DE } from '@/lib/time';
@@ -337,7 +337,8 @@ function UntisGroups({ groups, excluded }: { groups: { name: string; subject: st
   );
 }
 
-/** Moodle (universities, many schools): the personal calendar export link – read-only, no password. */
+/** Moodle (universities, many schools): step 1 the personal calendar export link, step 2 (optional) the
+ *  "Moodle mobile web service" key so CLOQI AI can read course materials. Both read-only, no password. */
 export function MoodleCard({ conn, host, tz }: { conn: Conn | null; host: string | null; tz: string }) {
   const [state, action] = useActionState(connectMoodle, null);
   return (
@@ -345,34 +346,103 @@ export function MoodleCard({ conn, host, tz }: { conn: Conn | null; host: string
       <Status conn={conn} tz={tz} />
       <Facts rows={[
         [<ArrowDownToLine key="a" size={13} />, 'Richtung', 'Import: Moodle → CLOQI (nur lesen, CLOQI ändert in Moodle nichts)'],
-        [<CheckCircle2 key="b" size={13} />, 'Was kommt rein', 'Abgabetermine und Tests (mit eingeplanter Lernzeit), Kurs- und eigene Termine'],
-        [<Lock key="c" size={13} />, 'Zugang', 'Dein persönlicher Kalender-Link aus Moodle – kein Passwort'],
+        [<CheckCircle2 key="b" size={13} />, 'Was kommt rein', 'Abgaben und Tests (mit eingeplanter Lernzeit), Termine – und auf Wunsch deine Kursunterlagen für CLOQI AI'],
+        [<Lock key="c" size={13} />, 'Zugang', 'Kalender-Link und Schlüssel aus Moodle – kein Passwort'],
       ]} />
-      {conn ? (
-        <>
-          {host && <p className="text-sm text-ink-soft">Verbunden mit <b className="text-ink">{host}</b>. Neue Abgaben kommen automatisch dazu.</p>}
-          <SyncButtons provider="moodle" />
-        </>
-      ) : (
-        <>
-          <details className="rounded-xl bg-paper/70 p-3 text-sm" open>
-            <summary className="cursor-pointer font-semibold">So findest du den Link</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
-              <li>Moodle im Browser öffnen und links oder oben <b>Kalender</b> wählen.</li>
-              <li>Ganz unten auf <b>Kalender exportieren</b> (oder „Importieren oder exportieren“) tippen.</li>
-              <li><b>Alle Kurse</b> und <b>Kürzlich und demnächst</b> wählen, dann <b>Kalender-URL abrufen</b>.</li>
-              <li>Den Link kopieren und hier einfügen.</li>
-            </ol>
-          </details>
-          <form action={action} className="space-y-3">
-            <label className="block"><span className="label">Kalender-Link aus Moodle</span>
-              <input name="url" required className="input" placeholder="https://moodle.deine-uni.at/calendar/export_execute.php?…" /></label>
-            <FormMessage state={state} />
-            <SubmitButton pendingText="Verbinde …">Verbinden</SubmitButton>
-          </form>
-        </>
-      )}
+      <Step n={1} title="Termine & Abgaben" done={!!conn}>
+        {conn ? (
+          <>
+            {host && <p className="text-sm text-ink-soft">Verbunden mit <b className="text-ink">{host}</b>. Neue Abgaben kommen automatisch dazu.</p>}
+            <SyncButtons provider="moodle" />
+          </>
+        ) : (
+          <>
+            <details className="rounded-xl bg-paper/70 p-3 text-sm" open>
+              <summary className="cursor-pointer font-semibold">So findest du den Kalender-Link</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
+                <li>Moodle im Browser öffnen und <b>Kalender</b> wählen. Ganz unten auf <b>Importieren oder exportieren</b> <b>(1)</b>, dann <b>Kalender exportieren</b> <b>(2)</b>.</li>
+                <li><b>Alle</b> und <b>Kürzlich und demnächst</b> wählen, dann <b>Kalender-URL abrufen</b> <b>(3)</b>.</li>
+                <li>Den Link darunter kopieren <b>(4)</b> und hier einfügen.</li>
+              </ol>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/help/moodle-kalender.png" width={830} height={437} loading="lazy"
+                alt="Moodle-Kalender: Importieren oder exportieren (1), Kalender exportieren (2), Kalender-URL abrufen (3), Link kopieren (4)"
+                className="mt-3 w-full rounded-xl border border-line bg-white" />
+              <p className="mt-2 text-xs text-ink-faint">Je nach Moodle heißen die Knöpfe leicht anders (z. B. „Kalender exportieren“ direkt unter dem Kalender). Was du bei „Alle“/„Zeitraum“ wählst, ist nicht so wichtig – CLOQI holt sich immer alle kommenden Termine.</p>
+            </details>
+            <form action={action} className="space-y-3">
+              <label className="block"><span className="label">Kalender-Link aus Moodle</span>
+                <input name="url" required autoComplete="off" className="input" placeholder="https://moodle.deine-uni.at/calendar/export_execute.php?…" /></label>
+              <FormMessage state={state} />
+              <SubmitButton pendingText="Verbinde …">Verbinden</SubmitButton>
+            </form>
+          </>
+        )}
+      </Step>
+      <Step n={2} title="Unterlagen für CLOQI AI" optional done={!!conn?.config.moodle?.base} locked={!conn}>
+        <MoodleMaterials conn={conn} tz={tz} />
+      </Step>
     </Card>
+  );
+}
+
+function Step({ n, title, done, optional, locked, children }: { n: number; title: string; done?: boolean; optional?: boolean; locked?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`space-y-3 border-t border-line pt-4 sm:rounded-2xl sm:border sm:p-4 ${locked ? 'opacity-60' : ''}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? 'bg-leaf text-white' : 'bg-paper text-ink-soft'}`}>
+          {done ? <CheckCircle2 size={15} /> : n}
+        </span>
+        <h3 className="font-semibold">{title}</h3>
+        {optional && <span className="chip bg-paper text-ink-faint">optional</span>}
+      </div>
+      {locked ? <p className="text-sm text-ink-soft">Zuerst Schritt 1 verbinden.</p> : children}
+    </div>
+  );
+}
+
+function MoodleMaterials({ conn, tz }: { conn: Conn | null; tz: string }) {
+  const [state, action] = useActionState(connectMoodleKey, null);
+  const [pending, start] = useTransition();
+  const m = conn?.config.moodle;
+  if (m?.base) {
+    const at = m.matAt ? utcToZoned(m.matAt, tz) : null;
+    return (
+      <>
+        <p className="text-sm text-ink-soft">
+          CLOQI AI kennt <b className="text-ink">{m.files ?? 0} Unterlagen</b> aus <b className="text-ink">{m.courses ?? 0} Kursen</b>{m.site ? <> von {m.site}</> : null}.
+          Frag z. B. <i>„Erklär mir Kapitel 3 aus Statistik“</i> oder <i>„Was steht im Übungsblatt 4?“</i>
+        </p>
+        {m.matError && <p className="text-xs text-danger">{m.matError}</p>}
+        <p className="text-xs text-ink-faint">PDFs, Textseiten und Abgabe-Angaben werden gelesen, Word/PowerPoint noch nicht. Gespeichert wird nur ein Verzeichnis (Titel, Kurs) – Dateien liest CLOQI erst, wenn du danach fragst.{at ? ` Zuletzt aktualisiert: ${formatDateDe(at.date)}, ${at.time}.` : ''}</p>
+        <button className="btn-outline btn-sm self-start text-danger" disabled={pending} onClick={() => start(async () => toastResult(await disconnectMoodleKey()))}>
+          {pending ? <Loader2 size={14} className="animate-spin" /> : <Unplug size={14} />} Unterlagen trennen
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="text-sm text-ink-soft">Damit CLOQI AI dir Stoff aus deinen Kursen erklären und daraus abfragen kann. CLOQI liest nur – nichts wird in Moodle geändert oder abgegeben.</p>
+      <details className="rounded-xl bg-paper/70 p-3 text-sm" open>
+        <summary className="cursor-pointer font-semibold">So findest du deinen Schlüssel</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
+          <li>In Moodle oben rechts auf dein Profilbild, dann <b>Einstellungen</b> und <b>Sicherheitsschlüssel</b> <b>(1)</b>.</li>
+          <li>In der Zeile <b>„Moodle mobile web service“</b> den Schlüssel kopieren <b>(2)</b> und hier einfügen.</li>
+        </ol>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/help/moodle-schluessel.png" width={830} height={437} loading="lazy"
+          alt="Moodle-Einstellungen: Sicherheitsschlüssel öffnen (1), Schlüssel in der Zeile Moodle mobile web service kopieren (2)"
+          className="mt-3 w-full rounded-xl border border-line bg-white" />
+        <p className="mt-2 text-xs text-ink-faint">Keine Zeile „Moodle mobile web service“? Melde dich einmal in der offiziellen Moodle-App an – danach erscheint sie. Manche Schulen haben das abgeschaltet; Termine und Abgaben funktionieren trotzdem.</p>
+      </details>
+      <form action={action} className="space-y-3">
+        <label className="block"><span className="label">Schlüssel (32 Zeichen)</span>
+          <input name="token" required autoComplete="off" spellCheck={false} className="input font-mono" placeholder="z. B. 3f9a1c…e07b" /></label>
+        <FormMessage state={state} />
+        <SubmitButton pendingText="Lese Kurse …">Unterlagen verbinden</SubmitButton>
+      </form>
+    </>
   );
 }
 

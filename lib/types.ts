@@ -241,6 +241,8 @@ export interface ConnectionConfig {
   account?: string;
   /** WebUntis via the normal (public) timetable link instead of an iCal link */
   untis?: UntisPublicConfig;
+  /** Moodle: host of the calendar link; tokenEnc = encrypted "Moodle mobile web service" key for course materials */
+  moodle?: { host: string; base?: string; tokenEnc?: string; site?: string; courses?: number; files?: number; matAt?: string; matError?: string | null };
 }
 
 export interface UntisPublicConfig {

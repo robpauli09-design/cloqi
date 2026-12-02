@@ -1,6 +1,6 @@
 'use server';
 import { forgetSchool, syncSchool } from '@/lib/school';
-import { forgetMoodle, normalizeMoodleUrl, syncMoodle } from '@/lib/moodle';
+import { connectMoodleMaterials, forgetMoodle, forgetMoodleMaterials, normalizeMoodleUrl, syncMoodle } from '@/lib/moodle';
 import { fetchPublicCalendar } from '@/lib/web';
 
 import { revalidatePath } from 'next/cache';
@@ -199,6 +199,25 @@ export async function connectMoodle(_prev: ActionResult | null, form: FormData):
   } catch (e) { return fail(e); }
 }
 
+/** Moodle step 2: the "Moodle mobile web service" key – unlocks course materials for CLOQI AI (read-only). */
+export async function connectMoodleKey(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const r = await connectMoodleMaterials(user, text(form, 'token', { required: true, max: 200, label: 'Schlüssel' }));
+    revalidatePath('/connect');
+    return done(`Unterlagen verbunden: ${r?.files ?? 0} Unterlagen aus ${r?.courses ?? 0} Kursen – frag CLOQI AI einfach nach dem Stoff.`);
+  } catch (e) { return fail(e); }
+}
+
+export async function disconnectMoodleKey(): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    await forgetMoodleMaterials(user.id);
+    revalidatePath('/connect');
+    return done('Unterlagen getrennt. Termine und Abgaben bleiben verbunden.');
+  } catch (e) { return fail(e); }
+}
+
 /** Which parallel courses (religion/ethics, languages, …) of the class timetable the student attends. */
 export async function saveWebUntisGroups(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
@@ -220,7 +239,7 @@ export async function syncNow(provider: 'webuntis' | 'moodle' | OAuthProvider): 
   try {
     const user = await requireUser();
     if (provider === 'moodle') {
-      const s = await syncMoodle(user);
+      const s = await syncMoodle(user, new Date(), true);
       return done(`Moodle aktualisiert: ${s.deadlines} anstehende Abgaben${s.newTasks ? `, ${s.newTasks} neu eingeplant` : ''}, ${s.events} Termine.`);
     }
     if (provider === 'school') {

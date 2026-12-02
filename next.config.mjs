@@ -9,7 +9,7 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ['pdfmake', 'pptxgenjs'],
+  serverExternalPackages: ['pdfmake', 'pptxgenjs', 'unpdf'],
   // photos/PDFs for CLOQI AI travel through server actions (default limit is 1 MB)
   experimental: { serverActions: { bodySizeLimit: '5mb' } },
   async headers() {

@@ -21,7 +21,10 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const conns = Object.fromEntries(await Promise.all((['google', 'outlook', 'webuntis', 'apple', 'school', 'moodle'] as const).map(async p => {
     const c = await getConnection(user.id, p);
     if (p === 'moodle' && c) mHost = moodleHost(c.secretEnc);
-    return [p, c ? { status: c.status, lastSyncAt: c.lastSyncAt, lastError: c.lastError, config: c.config } : null] as const;
+    // the encrypted Moodle key stays on the server (not even the field name goes to the browser)
+    const { tokenEnc: _key, ...moodle } = c?.config.moodle ?? { host: '' };
+    const config = c?.config.moodle ? { ...c.config, moodle } : c?.config;
+    return [p, c ? { status: c.status, lastSyncAt: c.lastSyncAt, lastError: c.lastError, config: config! } : null] as const;
   })));
   type P = 'google' | 'outlook' | 'webuntis' | 'apple' | 'school' | 'moodle';
   const conn = (p: P) => conns[p];

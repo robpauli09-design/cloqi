@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseIcs } from './ics.ts';
-import { isMoodleDeadline, moodleCourse, moodleKind, moodleTitle, normalizeMoodleUrl } from './moodle-ics.ts';
+import { isMoodleDeadline, moodleBase, moodleCourse, moodleKind, moodleTitle, normalizeMoodleUrl } from './moodle-ics.ts';
 
 // shaped like a real Moodle calendar export (German and English sites)
 const ICS = [
@@ -34,4 +34,9 @@ test('only the Moodle export link is accepted – and widened to all courses', (
   for (const bad of ['https://moodle.uni.test/my/', 'http://moodle.uni.test/calendar/export_execute.php?userid=7&authtoken=abc',
     'https://moodle.uni.test/calendar/export_execute.php?userid=7', 'https://user:pw@moodle.uni.test/calendar/export_execute.php?userid=7&authtoken=abc'])
     assert.throws(() => normalizeMoodleUrl(bad), bad);
+});
+
+test('moodleBase: web service root from the calendar link (also in a sub folder)', () => {
+  assert.equal(moodleBase('https://moodle.uni.test/calendar/export_execute.php?userid=7&authtoken=abc'), 'https://moodle.uni.test');
+  assert.equal(moodleBase('https://elearning.schule.test/moodle/calendar/export_execute.php?userid=7&authtoken=abc'), 'https://elearning.schule.test/moodle');
 });
