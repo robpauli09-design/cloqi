@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Apple, BookOpenText, ClipboardList, FileUp, School } from 'lucide-react';
+import { Apple, BookOpenText, ClipboardList, FileUp, GraduationCap, School } from 'lucide-react';
 import { requireReadyUser } from '@/lib/auth';
 import { feedUrls } from '@/lib/feed';
 import { isConfigured } from '@/lib/integrations';
@@ -7,7 +7,8 @@ import { getConnection, listBreaks, listTimetable } from '@/lib/repo';
 import { formatDateDe, utcToZoned } from '@/lib/time';
 import { Mascot } from '@/components/Mascot';
 import { schoolStats } from '@/lib/school';
-import { AppleCard, ImportCard, ManualTimetable, ProviderCard, SchoolCard, WebUntisCard } from './ConnectCards';
+import { AppleCard, ImportCard, ManualTimetable, MoodleCard, ProviderCard, SchoolCard, WebUntisCard } from './ConnectCards';
+import { moodleHost } from '@/lib/moodle';
 import { ConnectHub, type HubItem } from './ConnectHub';
 
 export const metadata: Metadata = { title: 'Kalender verbinden' };
@@ -16,11 +17,13 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const user = await requireReadyUser();
   const tz = user.timezone;
   const { ok, error } = await searchParams;
-  const conns = Object.fromEntries(await Promise.all((['google', 'outlook', 'webuntis', 'apple', 'school'] as const).map(async p => {
+  let mHost: string | null = null;
+  const conns = Object.fromEntries(await Promise.all((['google', 'outlook', 'webuntis', 'apple', 'school', 'moodle'] as const).map(async p => {
     const c = await getConnection(user.id, p);
+    if (p === 'moodle' && c) mHost = moodleHost(c.secretEnc);
     return [p, c ? { status: c.status, lastSyncAt: c.lastSyncAt, lastError: c.lastError, config: c.config } : null] as const;
   })));
-  type P = 'google' | 'outlook' | 'webuntis' | 'apple' | 'school';
+  type P = 'google' | 'outlook' | 'webuntis' | 'apple' | 'school' | 'moodle';
   const conn = (p: P) => conns[p];
   const when = (iso: string | null) => (iso ? `zuletzt ${formatDateDe(utcToZoned(iso, tz).date)}, ${utcToZoned(iso, tz).time}` : 'noch nicht synchronisiert');
   const state = (p: P, configured = true): HubItem['state'] => {
@@ -75,8 +78,14 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
       ],
     },
     {
-      title: 'Schule', hint: 'Optional – nur wenn deine Schule das nutzt',
+      title: 'Schule & Uni', hint: 'Optional – nur wenn deine Schule oder Uni das nutzt',
       items: [
+        {
+          id: 'moodle', name: 'Moodle', icon: <GraduationCap size={20} className="text-[#F98012]" />, state: state('moodle'),
+          description: 'Abgaben und Tests mit eingeplanter Lernzeit – für Uni und Schule (nur lesen)',
+          detail: conn('moodle') ? `${mHost ?? 'Moodle'} · ${when(conn('moodle')!.lastSyncAt)}` : undefined,
+          panel: <MoodleCard conn={conn('moodle')} host={mHost} tz={tz} />,
+        },
         {
           id: 'schule', name: 'Teams & OneNote', icon: <BookOpenText size={20} className="text-[#5B5FC7]" />, state: state('school', isConfigured('school')),
           description: 'Hausübungen automatisch eintragen, Stoff für CLOQI AI nachschlagen (nur lesen)',

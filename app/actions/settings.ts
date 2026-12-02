@@ -1,5 +1,7 @@
 'use server';
 import { forgetSchool, syncSchool } from '@/lib/school';
+import { forgetMoodle, normalizeMoodleUrl, syncMoodle } from '@/lib/moodle';
+import { fetchPublicCalendar } from '@/lib/web';
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -183,6 +185,20 @@ export async function connectWebUntis(_prev: ActionResult | null, form: FormData
   } catch (e) { return fail(e); }
 }
 
+/** Moodle: the personal calendar export link (no password) – tested before it is stored, encrypted. */
+export async function connectMoodle(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const url = normalizeMoodleUrl(text(form, 'url', { required: true, max: 2000, label: 'Moodle-Link' }));
+    await fetchPublicCalendar(url.toString()); // test it first
+    await deleteConnection(user.id, 'moodle');
+    await upsertConnection(user.id, 'moodle', { status: 'connected', secretEnc: encrypt(url.toString()), config: { moodle: { host: url.hostname } } as never });
+    const s = await syncMoodle(user);
+    revalidatePath('/connect');
+    return done(`Moodle verbunden: ${s.deadlines} anstehende Abgaben${s.newTasks ? ` (${s.newTasks} mit Lernzeit eingeplant)` : ''} und ${s.events} Termine übernommen.`);
+  } catch (e) { return fail(e); }
+}
+
 /** Which parallel courses (religion/ethics, languages, …) of the class timetable the student attends. */
 export async function saveWebUntisGroups(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   try {
@@ -200,9 +216,13 @@ export async function saveWebUntisGroups(_prev: ActionResult | null, form: FormD
   } catch (e) { return fail(e); }
 }
 
-export async function syncNow(provider: 'webuntis' | OAuthProvider): Promise<ActionResult> {
+export async function syncNow(provider: 'webuntis' | 'moodle' | OAuthProvider): Promise<ActionResult> {
   try {
     const user = await requireUser();
+    if (provider === 'moodle') {
+      const s = await syncMoodle(user);
+      return done(`Moodle aktualisiert: ${s.deadlines} anstehende Abgaben${s.newTasks ? `, ${s.newTasks} neu eingeplant` : ''}, ${s.events} Termine.`);
+    }
     if (provider === 'school') {
       if (!isConfigured('school')) throw new InputError('Microsoft Schule ist auf diesem Server nicht eingerichtet.');
       const s = await syncSchool(user);
@@ -218,9 +238,10 @@ export async function syncNow(provider: 'webuntis' | OAuthProvider): Promise<Act
   } catch (e) { return fail(e); }
 }
 
-export async function disconnect(provider: 'webuntis' | 'apple' | OAuthProvider): Promise<ActionResult> {
+export async function disconnect(provider: 'webuntis' | 'apple' | 'moodle' | OAuthProvider): Promise<ActionResult> {
   try {
     const user = await requireUser();
+    if (provider === 'moodle') await forgetMoodle(user.id);
     if (provider === 'google' || provider === 'outlook') await revokeAccess(user, provider);
     if (provider === 'school') await forgetSchool(user.id);
     await deleteConnection(user.id, provider);

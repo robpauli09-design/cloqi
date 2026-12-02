@@ -112,6 +112,9 @@ const UPGRADES = [
   'ALTER TABLE study_settings ADD COLUMN IF NOT EXISTS pause_until date',
   // how much CLOQI AI may do on its own: ask (before every change) · edit (default: changes, asks before deleting) · auto
   "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS ai_mode text NOT NULL DEFAULT 'edit' CHECK (ai_mode IN ('ask', 'edit', 'auto'))",
+  // Moodle (calendar export link, read-only)
+  'ALTER TABLE calendar_connections DROP CONSTRAINT IF EXISTS calendar_connections_provider_check',
+  "ALTER TABLE calendar_connections ADD CONSTRAINT calendar_connections_provider_check CHECK (provider IN ('google', 'outlook', 'apple', 'webuntis', 'school', 'moodle'))",
 ];
 
 const isoInstant =(x: string) => new Date(x.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();

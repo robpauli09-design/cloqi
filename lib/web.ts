@@ -49,12 +49,12 @@ export function checkUrl(raw: string): URL {
 
 interface Got { status: number; location?: string; type: string; body: string }
 
-function getOnce(u: URL): Promise<Got> {
+function getOnce(u: URL, accept = 'text/html,text/plain,application/json;q=0.8'): Promise<Got> {
   return new Promise((resolve, reject) => {
     const lib = u.protocol === 'https:' ? https : http;
     const req = lib.get(u, {
       lookup: pinnedLookup, timeout: 12000,
-      headers: { 'User-Agent': UA, Accept: 'text/html,text/plain,application/json;q=0.8', 'Accept-Encoding': 'identity' },
+      headers: { 'User-Agent': UA, Accept: accept, 'Accept-Encoding': 'identity' },
     }, res => {
       const status = res.statusCode ?? 0;
       const type = String(res.headers['content-type'] ?? '');
@@ -98,6 +98,30 @@ async function fetchPublic(raw: string, opts: { anyRedirect?: boolean } = {}): P
       throw new Error(r.type.includes('pdf') ? 'PDFs aus dem Internet kann ich noch nicht lesen – lade das PDF im Chat hoch.' : 'Diese Art von Datei kann ich nicht lesen.');
     }
     return { url: url.toString(), type: r.type, body: r.body };
+  }
+  throw new Error('Zu viele Weiterleitungen.');
+}
+
+/**
+ * A calendar feed from any public server (e.g. a university's Moodle export link): https only, pinned DNS,
+ * no internal addresses, redirects only within the same site, size/time limited. Returns the iCal text.
+ */
+export async function fetchPublicCalendar(raw: string): Promise<string> {
+  let url = checkUrl(raw);
+  if (url.protocol !== 'https:') throw new Error('Der Link muss mit https:// beginnen.');
+  const home = site(url.hostname);
+  for (let hop = 0; hop < 4; hop++) {
+    const r = await getOnce(url, 'text/calendar, text/plain;q=0.8');
+    if (r.location) {
+      url = checkUrl(new URL(r.location, url).toString());
+      if (url.protocol !== 'https:' || site(url.hostname) !== home) throw new Error('Unerwartete Weiterleitung – Abruf abgebrochen.');
+      continue;
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('Zugriff verweigert. Ist der Kalender-Link noch gültig?');
+    if (r.status === 404) throw new Error('Kalender nicht gefunden. Erzeuge bitte einen neuen Link.');
+    if (r.status < 200 || r.status >= 300) throw new Error(`Abruf fehlgeschlagen (Fehler ${r.status}).`);
+    if (!r.body.includes('BEGIN:VCALENDAR')) throw new Error('Unter diesem Link liegt kein Kalender. Kopiere die „Kalender-URL“ aus dem Export.');
+    return r.body;
   }
   throw new Error('Zu viele Weiterleitungen.');
 }

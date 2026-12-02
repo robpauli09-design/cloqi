@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import { Apple, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BookOpenText, CheckCircle2, Copy, FileUp, Loader2, Lock, RefreshCw, School, Trash2, Unplug, XCircle } from 'lucide-react';
+import { Apple, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BookOpenText, CheckCircle2, GraduationCap, Copy, FileUp, Loader2, Lock, RefreshCw, School, Trash2, Unplug, XCircle } from 'lucide-react';
 import {
-  addHoliday, addLesson, connectWebUntis, disconnect, lookupWebUntis, saveWebUntisGroups, enableAppleFeed, importTimetableFile, refreshProviderCalendars, removeHoliday,
+  addHoliday, addLesson, connectMoodle, connectWebUntis, disconnect, lookupWebUntis, saveWebUntisGroups, enableAppleFeed, importTimetableFile, refreshProviderCalendars, removeHoliday,
   removeLesson, saveFeedCategories, saveProviderSettings, syncNow, type WebUntisLookup,
 } from '@/app/actions/settings';
 import { formatDateDe, utcToZoned, WEEKDAYS_DE, WEEKDAYS_SHORT_DE } from '@/lib/time';
@@ -50,7 +50,7 @@ function Facts({ rows }: { rows: [React.ReactNode, string, string][] }) {
   );
 }
 
-function SyncButtons({ provider }: { provider: 'google' | 'outlook' | 'webuntis' | 'apple' | 'school' }) {
+function SyncButtons({ provider }: { provider: 'google' | 'outlook' | 'webuntis' | 'apple' | 'school' | 'moodle' }) {
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap gap-2">
@@ -334,6 +334,45 @@ function UntisGroups({ groups, excluded }: { groups: { name: string; subject: st
       <FormMessage state={state} />
       <SubmitButton pendingText="Speichere …">Kurse speichern</SubmitButton>
     </form>
+  );
+}
+
+/** Moodle (universities, many schools): the personal calendar export link – read-only, no password. */
+export function MoodleCard({ conn, host, tz }: { conn: Conn | null; host: string | null; tz: string }) {
+  const [state, action] = useActionState(connectMoodle, null);
+  return (
+    <Card title="Moodle" logo={<GraduationCap size={20} className="text-[#F98012]" />}>
+      <Status conn={conn} tz={tz} />
+      <Facts rows={[
+        [<ArrowDownToLine key="a" size={13} />, 'Richtung', 'Import: Moodle → CLOQI (nur lesen, CLOQI ändert in Moodle nichts)'],
+        [<CheckCircle2 key="b" size={13} />, 'Was kommt rein', 'Abgabetermine und Tests (mit eingeplanter Lernzeit), Kurs- und eigene Termine'],
+        [<Lock key="c" size={13} />, 'Zugang', 'Dein persönlicher Kalender-Link aus Moodle – kein Passwort'],
+      ]} />
+      {conn ? (
+        <>
+          {host && <p className="text-sm text-ink-soft">Verbunden mit <b className="text-ink">{host}</b>. Neue Abgaben kommen automatisch dazu.</p>}
+          <SyncButtons provider="moodle" />
+        </>
+      ) : (
+        <>
+          <details className="rounded-xl bg-paper/70 p-3 text-sm" open>
+            <summary className="cursor-pointer font-semibold">So findest du den Link</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
+              <li>Moodle im Browser öffnen und links oder oben <b>Kalender</b> wählen.</li>
+              <li>Ganz unten auf <b>Kalender exportieren</b> (oder „Importieren oder exportieren“) tippen.</li>
+              <li><b>Alle Kurse</b> und <b>Kürzlich und demnächst</b> wählen, dann <b>Kalender-URL abrufen</b>.</li>
+              <li>Den Link kopieren und hier einfügen.</li>
+            </ol>
+          </details>
+          <form action={action} className="space-y-3">
+            <label className="block"><span className="label">Kalender-Link aus Moodle</span>
+              <input name="url" required className="input" placeholder="https://moodle.deine-uni.at/calendar/export_execute.php?…" /></label>
+            <FormMessage state={state} />
+            <SubmitButton pendingText="Verbinde …">Verbinden</SubmitButton>
+          </form>
+        </>
+      )}
+    </Card>
   );
 }
 

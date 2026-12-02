@@ -120,7 +120,7 @@ CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions (expires_at);
 CREATE TABLE IF NOT EXISTS calendar_connections (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  provider           text NOT NULL CHECK (provider IN ('google', 'outlook', 'apple', 'webuntis', 'school')),
+  provider           text NOT NULL CHECK (provider IN ('google', 'outlook', 'apple', 'webuntis', 'school', 'moodle')),
   status             text NOT NULL DEFAULT 'connected' CHECK (status IN ('connected', 'error', 'expired')),
   secret_enc         text,          -- WebUntis iCal link / Apple feed token (encrypted)
   lookup_hash        text,          -- sha256 of the Apple feed token, for the public feed URL

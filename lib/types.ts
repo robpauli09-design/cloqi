@@ -220,7 +220,7 @@ export interface StudyBlock {
   note: string | null;
 }
 
-export type Provider = 'webuntis' | 'google' | 'outlook' | 'apple' | 'school';
+export type Provider = 'webuntis' | 'google' | 'outlook' | 'apple' | 'school' | 'moodle';
 
 export interface CalendarConnection {
   id: string;

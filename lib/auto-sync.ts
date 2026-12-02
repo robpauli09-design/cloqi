@@ -5,6 +5,7 @@ import { listConnections } from './repo';
 import type { User } from './types';
 import { UNTIS_IMPORT_VERSION } from './untis-public';
 import { syncWebUntis } from './webuntis';
+import { syncMoodle } from './moodle';
 import { SCHOOL_SYNC_EVERY_MS, syncSchool } from './school';
 
 /** WebUntis is re-checked whenever the website or app is opened and the last check is older than this. */
@@ -30,6 +31,7 @@ export async function autoSyncFor(user: User): Promise<{ changed: boolean }> {
     if ((!stale(c.lastSyncAt) && !outdated) || c.status === 'expired') continue;
     try {
       if (c.provider === 'webuntis') { await syncWebUntis(user); changed = true; }
+      if (c.provider === 'moodle') { const r = await syncMoodle(user); if (r.newTasks || r.events) changed = true; }
       if ((c.provider === 'google' || c.provider === 'outlook') && isConfigured(c.provider)) { await syncProvider(user, c.provider); changed = true; }
     } catch { /* status and error are stored on the connection */ }
   }
